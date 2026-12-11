@@ -1,0 +1,31 @@
+{
+  "name": "paperate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Review a PDF paper with agent feedback, and compare agent rewrites.",
+  "bin": {
+    "paperate": "./bin/paperate.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "paperate": "node bin/paperate.ts",
+    "preview": "vite preview",
+    "deploy": "wrangler deploy",
+    "deploy:preview": "wrangler deploy --env preview"
+  },
+  "dependencies": {
+    "diff": "^9.0.0",
+    "katex": "^0.19.1",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.1"
+  },
+  "packageManager": "pnpm@12.15.0"
+}

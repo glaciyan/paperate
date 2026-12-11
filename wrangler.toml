@@ -1,0 +1,13 @@
+# Paperate is a static app: the Worker only serves dist/ (no script, no bindings).
+# Everything a user opens stays in their browser; nothing is uploaded.
+name = "paperate"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+
+# Preview environment (`--env preview`): branch previews from CI, as a separate
+# Worker so a branch never replaces production.
+[env.preview]
+name = "paperate-preview"
+preview_urls = true

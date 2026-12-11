@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paperate.local/schema/paperate-review.schema.json",
+  "title": "Paperate review",
+  "description": "A review of a paper (findings anchored to quotes in its PDF) and/or a rewrite log (changes an agent made). See REVIEW_FORMAT.md.",
+  "type": "object",
+  "required": ["format", "version"],
+  "anyOf": [
+    { "required": ["findings"] },
+    { "required": ["changes"] },
+    { "required": ["summary"] }
+  ],
+  "properties": {
+    "format": { "const": "paperate-review" },
+    "version": { "const": 1 },
+    "title": { "type": "string", "description": "Title of this review or rewrite log." },
+    "paper": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "file": { "type": "string", "description": "Path of the reviewed PDF, relative to this file. Used by `paperate check` when no PDF is given." },
+        "revision": { "type": "string", "description": "Version of the paper reviewed, e.g. a git commit." }
+      },
+      "additionalProperties": false
+    },
+    "reviewer": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "model": { "type": "string", "description": "Model or tool that wrote the review." }
+      },
+      "additionalProperties": false
+    },
+    "created": { "type": "string", "description": "Date, YYYY-MM-DD." },
+    "summary": { "$ref": "#/$defs/markdown" },
+    "strengths": { "type": "array", "items": { "$ref": "#/$defs/markdown" } },
+    "weaknesses": { "type": "array", "items": { "$ref": "#/$defs/markdown" } },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "markdown": {
+      "type": "string",
+      "description": "Markdown: paragraphs, - lists, > quotes, **bold**, *italic*, `code`, [links](https://...), $inline math$ and $$display math$$."
+    },
+    "quote": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Text copied from the paper as it reads in the PDF, best a whole sentence or clause (at least ~6 words). Line breaks, hyphenation, punctuation, numeric citations and simple LaTeX ($\\pi_{0.6}$) are ignored when matching. '...' skips text inside a long quote."
+    },
+    "anchor": {
+      "type": "object",
+      "required": ["quote"],
+      "properties": {
+        "quote": { "$ref": "#/$defs/quote" },
+        "page": { "type": "integer", "minimum": 1, "description": "1-based PDF page; picks between repeated quotes." }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "severity", "title", "body"],
+      "properties": {
+        "id": { "type": "string", "description": "Unique within the file, e.g. F01 or R-M1. Rewrite logs refer to it." },
+        "severity": {
+          "enum": ["major", "minor", "suggestion"],
+          "description": "major: wrong, unsupported or contradictory, affects a claim or conclusion; must be fixed. minor: a local error that changes no conclusion (typo, undefined term, small inconsistency). suggestion: optional improvement (context, related work, structure, clarity)."
+        },
+        "title": { "type": "string", "maxLength": 120, "description": "The problem in one line, stated as a claim." },
+        "body": { "$ref": "#/$defs/markdown", "description": "Why it is a problem, with evidence and sources, and what to do." },
+        "anchors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/anchor" },
+          "description": "Where the problem is. Empty for a finding about the paper as a whole."
+        },
+        "suggestion": {
+          "type": "object",
+          "required": ["replacement"],
+          "properties": {
+            "original": { "type": "string", "description": "Text to replace. Defaults to the first anchor's quote." },
+            "replacement": { "type": "string", "description": "Proposed text. Empty proposes deleting the original." }
+          },
+          "additionalProperties": false
+        },
+        "section": { "type": "string", "description": "Section of the paper, e.g. 'IV-B. Offline RL on Recorded Data'." },
+        "category": { "type": "string", "description": "Free tag, e.g. accuracy, consistency, evidence, clarity, related work." }
+      },
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "required": ["id", "title", "original", "replacement"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 120 },
+        "reason": { "$ref": "#/$defs/markdown" },
+        "original": { "type": "string", "description": "Text before the change, as it reads in the old PDF. Empty for an insertion." },
+        "replacement": { "type": "string", "description": "Text after the change, as it reads in the new PDF. Empty for a deletion." },
+        "page": { "type": "integer", "minimum": 1, "description": "Page in the new PDF." },
+        "file": { "type": "string", "description": "Source file that was edited." },
+        "section": { "type": "string" },
+        "addresses": { "type": "array", "items": { "type": "string" }, "description": "Ids of the findings this change fixes." }
+      },
+      "additionalProperties": false
+    }
+  }
+}

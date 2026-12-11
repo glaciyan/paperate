@@ -1,0 +1,109 @@
+# Previews: every push to a branch other than main uploads a version of the
+# separate `paperate-preview` Worker (see `[env.preview]` in wrangler.toml)
+# under a per-branch preview alias. Production is never touched. Skips (stays
+# green) until CLOUDFLARE_API_TOKEN is set.
+name: Preview
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: ${{ steps.upload.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER: paperate-preview
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check configuration
+        id: check
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set; skipping the preview."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "alias=$(.github/scripts/preview-alias.sh "$GITHUB_REF_NAME" "$WORKER")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.check.outputs.enabled == 'true'
+        uses: pnpm/action-setup@v6
+
+      - if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - if: steps.check.outputs.enabled == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.check.outputs.enabled == 'true'
+        run: pnpm typecheck
+      - if: steps.check.outputs.enabled == 'true'
+        run: pnpm build
+
+      - name: Upload preview version
+        id: upload
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          ALIAS: ${{ steps.check.outputs.alias }}
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/wrangler-output.ndjson"
+          log="$RUNNER_TEMP/wrangler.log"
+          : > "$out"
+
+          upload() {
+            WRANGLER_OUTPUT_FILE_PATH="$out" pnpm exec wrangler versions upload \
+              --env preview --preview-alias "$ALIAS" 2>&1 | tee "$log"
+          }
+
+          if ! upload; then
+            # 10007 / 10090: the Worker does not exist yet. Only then bootstrap
+            # it with a plain deploy; any other failure fails the job.
+            if jq -e 'select(.type == "command-failed" and (.code == 10007 or .code == 10090))' "$out" >/dev/null 2>&1 \
+              || grep -Eq '\[code: (10007|10090)\]' "$log"; then
+              echo "::notice::Worker $WORKER does not exist yet; bootstrapping it with wrangler deploy --env preview."
+              pnpm exec wrangler deploy --env preview || exit 1
+              upload || exit 1
+            else
+              exit 1
+            fi
+          fi
+
+          url=$(jq -r 'select(.type == "version-upload") | .preview_alias_url // .preview_url // empty' "$out" 2>/dev/null | tail -n 1 || true)
+          if [ -z "$url" ]; then
+            url=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -Eo 'Version Preview (Alias )?URL: https://[^[:space:]]+' | tail -n 1 | sed 's/.*URL: //' || true)
+          fi
+
+          {
+            echo "### Preview for \`$GITHUB_REF_NAME\`"
+            echo
+            if [ -n "$url" ]; then
+              echo "$url"
+              echo "url=$url" >> "$GITHUB_OUTPUT"
+            else
+              echo "Could not find a preview URL in the wrangler output (are preview URLs enabled for $WORKER?)."
+              echo
+              echo '<details><summary>wrangler output</summary>'
+              echo
+              echo '```'
+              sed 's/\x1b\[[0-9;]*m//g' "$log"
+              echo '```'
+              echo '</details>'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

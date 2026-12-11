@@ -1,0 +1,112 @@
+{
+  "format": "paperate-review",
+  "version": 1,
+  "title": "Corrections after the expert reviews of 2026-12-11",
+  "paper": {
+    "title": "Reinforcement Learning and Memory for Vision-Language-Action Models: A Focused Survey",
+    "file": "../../msi-ws27-team5-rl-memory/main.pdf",
+    "revision": "72b606a → 9aa4997"
+  },
+  "reviewer": { "name": "Claude Code", "model": "Claude Opus 5.5" },
+  "created": "2026-12-11",
+  "summary": "Applies only the accepted **Major** findings of the RL report (prefix R) and the memory report (prefix M). No Minor finding was fixed, no other text was restyled or shortened, and no source was added.",
+  "changes": [
+    {
+      "id": "C1",
+      "title": "Abstract names the RL categories as in Sec. III",
+      "addresses": ["R-M1", "M-M2"],
+      "file": "sections/00_abstract.tex",
+      "section": "Abstract",
+      "original": "The RL categories distinguish simulation, offline updates on recorded robot experience, and online learning with a small network around a frozen VLA.",
+      "replacement": "The RL categories distinguish online RL in simulation, offline RL on recorded robot data, and online RL on the real robot.",
+      "reason": "The abstract now uses the category names from Sec. III/IV and decision 2, so HIL-SERL (whole policy, no VLA) fits its category again."
+    },
+    {
+      "id": "C2",
+      "title": "Introduction: new tasks *usually* need new demonstrations",
+      "addresses": ["R-M3"],
+      "file": "sections/01_introduction.tex",
+      "section": "I. Introduction",
+      "original": "and every new task needs new demonstrations \\cite{pi2025pistar06,li2025simplevlarl}",
+      "replacement": "and new tasks usually need new demonstrations \\cite{pi2025pistar06,li2025simplevlarl}",
+      "reason": "The cited sources say \"typically\" and describe degradation on unseen tasks. Table I reports measured transfer (SimpleVLA-RL, MemoryVLA)."
+    },
+    {
+      "id": "C3",
+      "title": "Memory horizon: state the criterion",
+      "addresses": ["M-M1"],
+      "file": "sections/03_approach.tex",
+      "section": "III. Scope and Organization",
+      "original": "We order memory by horizon, as MEM does: short-term memory keeps the last seconds, long-term memory a record of a task that lasts minutes",
+      "replacement": "We order memory by the horizon it was tested on, as MEM does: short-term memory spans seconds to about a minute, long-term memory a task that lasts many minutes",
+      "reason": "\"Short-term\" no longer contradicts the paper's own argument that MemoryVLA's bank has no fixed time window, and it now covers MEM's video memory of up to about a minute."
+    },
+    {
+      "id": "C4",
+      "title": "Table I: RL Token's π0.6 is fine-tuned before it is frozen",
+      "addresses": ["R-M2"],
+      "file": "tables/overview.tex",
+      "section": "Table I",
+      "original": "$\\pi_{0.6}$ frozen; small actor-critic on the RL token",
+      "replacement": "$\\pi_{0.6}$ fine-tuned on task demos, then frozen; small actor-critic on the RL token",
+      "reason": "RL Token v2 (Sec. IV, Sec. VI-B, App. B) fine-tunes $\\pi_{0.6}$ on single-task demonstrations together with the RL-token encoder-decoder and freezes it only during online RL."
+    },
+    {
+      "id": "C5",
+      "title": "IV-C: describe the fine-tuning before freezing",
+      "addresses": ["R-M2"],
+      "file": "sections/04_rl.tex",
+      "section": "IV-C. Online RL on the Real Robot",
+      "original": "An encoder-decoder, trained with $\\pi_{0.6}$ on task demonstrations, compresses the VLA's embeddings into a single ``RL token''.",
+      "replacement": "First, $\\pi_{0.6}$ is fine-tuned on task demonstrations together with an encoder-decoder that compresses the VLA's embeddings into a single ``RL token''.",
+      "reason": "Same source as C4."
+    },
+    {
+      "id": "C6",
+      "title": "IV-C: the frozen VLA is the task-fine-tuned one",
+      "addresses": ["R-M2"],
+      "file": "sections/04_rl.tex",
+      "section": "IV-C. Online RL on the Real Robot",
+      "original": "Freezing the VLA preserves its parameters, but does not prove",
+      "replacement": "Freezing the task-fine-tuned VLA during RL preserves its parameters, but does not prove"
+    },
+    {
+      "id": "C7",
+      "title": "V-A: MEM's reason for placing MemoryVLA under short-term memory",
+      "addresses": ["M-M1"],
+      "file": "sections/05_mem.tex",
+      "section": "V-A. Short-Term Memory",
+      "original": "MemoryVLA \\cite{shi2026memoryvla}, a contrasting memory architecture, stores the past outside the encoder instead. Built on a 7B Prismatic vision-language model with a diffusion action expert, it keeps",
+      "replacement": "MemoryVLA \\cite{shi2026memoryvla} stores the past outside the encoder instead; MEM counts it among latent memories evaluated only on short-horizon tasks \\cite[Sec.~II]{torne2026mem}. Built on a 7B Prismatic vision-language model with a diffusion action expert, MemoryVLA keeps",
+      "reason": "\"it keeps\" became \"MemoryVLA keeps\": after the new clause, whose subject is MEM, \"it\" could be read as MEM."
+    },
+    {
+      "id": "C8",
+      "title": "V-B: drop the sentence that repeats the end of V-A",
+      "addresses": ["M-M1"],
+      "file": "sections/05_mem.tex",
+      "section": "V-B. Long-Term Memory",
+      "original": "A bounded bank can preserve older information by consolidation, so its entry count alone does not determine its effective time horizon.",
+      "replacement": ""
+    },
+    {
+      "id": "C9",
+      "title": "VI-C: shared benchmark and the metrics of RECAP and RL Token",
+      "addresses": ["R-M4", "C-M1"],
+      "file": "sections/06_discussion.tex",
+      "section": "VI-C. How Strong Is the Evidence?",
+      "original": "The works share neither tasks nor metrics: SimpleVLA-RL and VLA-RL report success rates, RECAP successful tasks per hour, RL Token mainly the duration of a critical phase, and MEM task progress.",
+      "replacement": "Only SimpleVLA-RL and VLA-RL share a benchmark, LIBERO, and they start from different base models. The main metrics also differ: these two report success rates, RECAP and RL Token success rates and throughput (RL Token for a critical phase), and MEM task progress.",
+      "reason": "$\\pi^*_{0.6}$ v2 Sec. VI-C and RL Token v2 Sec. VI-B both report success rate and throughput. Both SimpleVLA-RL and VLA-RL evaluate on LIBERO."
+    },
+    {
+      "id": "C10",
+      "title": "Acknowledgment: three reviews",
+      "file": "sections/08_acknowledgment.tex",
+      "section": "Acknowledgment",
+      "original": "reviewed the draft twice and revised it after each review",
+      "replacement": "reviewed the draft three times and revised it after each review",
+      "reason": "This round is the third Claude review with a revision."
+    }
+  ]
+}

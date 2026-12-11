@@ -1,0 +1,285 @@
+{
+  "format": "paperate-review",
+  "version": 1,
+  "title": "Deep review of the focused survey",
+  "paper": {
+    "title": "Reinforcement Learning and Memory for Vision-Language-Action Models: A Focused Survey",
+    "file": "../../msi-ws27-team5-rl-memory/main.pdf",
+    "revision": "9aa4997"
+  },
+  "reviewer": { "name": "Deep review agent" },
+  "created": "2026-12-11",
+  "summary": "This focused survey investigates two central limitations of imitation-trained vision-language-action (VLA) models in robotic manipulation: optimizing task outcomes beyond imitating demonstrations via reinforcement learning (RL), and tracking task history over long horizons via memory mechanisms. The authors organize seven studies around four anchor papers (SimpleVLA-RL for online RL in simulation, RECAP for offline RL on recorded real-robot data, RL Token for online RL on the real robot, and MEM for short- and long-term memory), paired with three comparative works (VLA-RL, HIL-SERL and MemoryVLA). Across these works, the survey distinguishes cross-episode parameter updates from within-episode state adaptation, examines how action representations and human supervision shape reported RL gains, evaluates the strength of the empirical evidence across disparate benchmarks, and outlines the architectural and experimental requirements for combining advantage-conditioned RL with episodic memory.",
+  "strengths": [
+    "The survey establishes a clear, rigorous conceptual framework that separates cross-episode parameter updates (RL) from within-episode information adaptation (memory), while carefully distinguishing improvements over an imitation-trained starting policy from surpassing human demonstrators.",
+    "The technical explanation of why exact marginal likelihoods of continuous flow-matching action chunks prevent standard policy-gradient algorithms from applying off the shelf is accurate and accessible, providing a solid foundation for comparing token-based and continuous-action VLA methods.",
+    "The evidence critique is notably disciplined and transparent, highlighting whole-procedure confounders, metric incompatibilities across benchmarks, and small-sample uncertainty (such as 95% Wilson confidence intervals for real-robot rollouts) rather than making unsupported cross-paper rankings.",
+    "The synthesis constructively identifies concrete conceptual barriers to combining RECAP-style RL with hierarchical memory, specifically non-Markovian value functions and multi-level credit assignment, and proposes a structured direction for testing their interaction."
+  ],
+  "weaknesses": [
+    "Framing likelihood avoidance (via RECAP or RL Token) as a forced consequence of flow matching overlooks approaches that apply policy-gradient optimization to flow-matching VLAs via MDP/SDE reformulations or steer the initial latent noise with off-policy RL; how RECAP's own PPO and AWR baselines were adapted to $\\pi_{0.6}$ is also not explained.",
+    "In Section VI-B, logging the text summary and selected subtask with each transition is not sufficient for hierarchical credit assignment: a single global value function still conflates high-level subtask choice with low-level execution.",
+    "The statement in Section VI-C that only SimpleVLA-RL and VLA-RL share the LIBERO benchmark is inaccurate within the surveyed corpus, because MemoryVLA also evaluates on LIBERO (and on MIKASA-Robo).",
+    "Empirical reporting is asymmetric: baseline-relative gains are omitted for VLA-RL and MemoryVLA, task success rates are omitted for RL Token in Section IV-C, and the offline RL category lacks a comparative paper.",
+    "The $2 \\times 2$ comparative protocol in Sections VI-C and VII needs explicit controls: a shared base VLA, accounting for asymmetric human supervision costs, and a plan for flat latent-memory architectures."
+  ],
+  "findings": [
+    {
+      "id": "F01",
+      "severity": "major",
+      "category": "accuracy",
+      "section": "II. Background",
+      "title": "Overgeneralization that all surveyed VLAs predict action chunks",
+      "body": "This statement is inaccurate for **VLA-RL** [5], which builds on OpenVLA-7B and predicts single-step discretized actions autoregressively rather than multi-step action chunks (unlike OpenVLA-OFT in SimpleVLA-RL). Qualifying the statement would correct the generalization.",
+      "anchors": [
+        { "quote": "The surveyed VLAs couple a pre-trained vision-language backbone with an action output that predicts action chunks, short sequences of future actions that the robot executes before it queries the model again.", "page": 1 }
+      ],
+      "suggestion": {
+        "replacement": "Most surveyed VLAs couple a pre-trained vision-language backbone with an action output that predicts action chunks, short sequences of future actions that the robot executes before it queries the model again."
+      }
+    },
+    {
+      "id": "F02",
+      "severity": "minor",
+      "category": "clarity",
+      "section": "II. Background",
+      "title": "Spell out PPO and GRPO acronyms on first use",
+      "body": "Spell out the acronyms **PPO** (Proximal Policy Optimization) and **GRPO** (Group Relative Policy Optimization) on first use, as neither is expanded elsewhere in the paper.",
+      "anchors": [
+        { "quote": "If actions are discrete tokens, as in SimpleVLA-RL and VLA-RL, every action has a likelihood, and policy-gradient methods such as PPO and GRPO apply directly [2], [5].", "page": 1 }
+      ],
+      "suggestion": {
+        "replacement": "If actions are discrete tokens, as in SimpleVLA-RL and VLA-RL, every action has a likelihood, and policy-gradient methods such as Proximal Policy Optimization (PPO) and Group Relative Policy Optimization (GRPO) apply directly [2], [5]."
+      }
+    },
+    {
+      "id": "F03",
+      "severity": "suggestion",
+      "category": "related work",
+      "section": "II. Background",
+      "title": "Policy gradients on flow-matching VLAs are not ruled out",
+      "body": "The text accurately notes that exact flow-matching chunk likelihoods prevent naive off-the-shelf PPO or GRPO updates. Framing likelihood avoidance as the forced consequence, however, overlooks approaches that apply policy-gradient optimization to flow-matching VLAs through MDP/SDE reformulations, or that steer the initial latent noise with off-policy RL.\n\n- *pi_RL (Flow-Noise and Flow-SDE)*, Chen et al., 2025\n- *Diffusion Steering via Reinforcement Learning (DSRL)*, Wagenmaker et al., 2025\n\nA sentence acknowledging these would keep the argument about what the two surveyed $\\pi_{0.6}$ methods chose to do, rather than what is possible.",
+      "anchors": [
+        { "quote": "The likelihood of such a chunk is expensive to compute and to differentiate, so policy-gradient methods do not apply off the shelf.", "page": 1 }
+      ]
+    },
+    {
+      "id": "F04",
+      "severity": "major",
+      "category": "consistency",
+      "section": "III. Scope and Organization",
+      "title": "The third organizational axis does not match Table I",
+      "body": "The third axis is defined as *the whole policy, or a small network next to a frozen VLA*, and said to vary within the three categories. This does not match Table I and Section IV:\n\n1. VLA-RL [5] updates parameter-efficient **LoRA adapters** inside the VLA (plus a critic), which is neither the whole policy nor a separate network next to a frozen VLA.\n2. The axis does not vary within the offline RL category, which contains only RECAP.\n\nInclude adapters in the definition and say in which categories the axis varies.",
+      "anchors": [
+        { "quote": "which parameters are updated (the whole policy, or a small network next to a frozen VLA)", "page": 2 },
+        { "quote": "the third varies within them", "page": 2 }
+      ],
+      "suggestion": {
+        "original": "which parameters are updated (the whole policy, or a small network next to a frozen VLA)",
+        "replacement": "which parameters are updated (the whole policy, parameter-efficient adapters such as LoRA, or a small network next to a frozen VLA)"
+      }
+    },
+    {
+      "id": "F05",
+      "severity": "suggestion",
+      "category": "method",
+      "section": "III. Scope and Organization",
+      "title": "State that the selection criteria are necessary, not exhaustive",
+      "body": "Many other VLA RL and memory studies satisfy criteria (i)–(iii), so they read better as *necessary eligibility criteria* than as inclusion rules; say upfront that the three additional works were chosen as targeted contrasts.\n\nThe design is also asymmetric: the offline RL category has a single paper (RECAP) and no contrast, and the real-robot category's contrast (HIL-SERL) is a non-VLA work that also does not strictly meet criterion (ii), since it trains a task-specific policy on an ImageNet-pretrained ResNet-10 encoder. All VLA-based real-robot RL evidence therefore comes from two $\\pi_{0.6}$ papers. Acknowledging this in the scope caveats would strengthen the methodological transparency.",
+      "anchors": [
+        { "quote": "Around them we place further works that meet three criteria", "page": 2 },
+        { "quote": "with one exception, HIL-SERL [6], which we include as the direct predecessor of RL Token", "page": 2 }
+      ]
+    },
+    {
+      "id": "F06",
+      "severity": "minor",
+      "category": "clarity",
+      "section": "II. Background",
+      "title": "Define the chunk length H",
+      "body": "Define $H$ where the action chunk $a_{t:t+H-1}$ is introduced.",
+      "anchors": [
+        { "quote": "g the instruction and $a_{t:t+H-1}$ an action chunk", "page": 2 }
+      ],
+      "suggestion": {
+        "original": "Let $o_t$ be the current observation, $g$ the instruction and $a_{t:t+H-1}$ an action chunk.",
+        "replacement": "Let $o_t$ be the current observation, $g$ the instruction and $a_{t:t+H-1}$ an action chunk of length $H$."
+      }
+    },
+    {
+      "id": "F07",
+      "severity": "major",
+      "category": "consistency",
+      "section": "IV-B. Offline RL on Recorded Data",
+      "title": "RECAP's PPO and AWR baselines are not reconciled with the likelihood argument",
+      "body": "Sections II and IV-D argue that flow-matching VLAs such as $\\pi_{0.6}$ have chunk likelihoods that are expensive to compute and differentiate, so PPO does not apply off the shelf. Section IV-B then reports that RECAP *clearly outperforms* PPO and AWR on a laundry task, without saying how these baselines were instantiated on $\\pi_{0.6}$ (an approximate likelihood, another action representation, or a specific offline formulation).\n\nBriefly explain how [1] adapted PPO and AWR, and note in IV-D that avoiding likelihoods reflects the design of the two surveyed $\\pi_{0.6}$ methods rather than ruling out specialized policy-gradient adaptations.",
+      "anchors": [
+        { "quote": "on a laundry task it clearly outperforms the alternative RL methods AWR and PPO [1, Figs. 7, 11]", "page": 3 },
+        { "quote": "The two RL works on the flow-matching π0.6 avoid the likelihood instead", "page": 4 }
+      ]
+    },
+    {
+      "id": "F08",
+      "severity": "minor",
+      "category": "clarity",
+      "section": "IV-B. Offline RL on Recorded Data",
+      "title": "Expand the acronym AWR",
+      "body": "\"AWR\" (Advantage-Weighted Regression) is used without being expanded or defined anywhere in the paper.",
+      "anchors": [
+        { "quote": "the alternative RL methods AWR and PPO", "page": 3 }
+      ],
+      "suggestion": {
+        "replacement": "the alternative RL methods advantage-weighted regression (AWR) and PPO"
+      }
+    },
+    {
+      "id": "F09",
+      "severity": "minor",
+      "category": "logic",
+      "section": "IV-B. Offline RL on Recorded Data",
+      "title": "The offline regime does not explain why throughput matters",
+      "body": "After explaining that *offline* describes RECAP's optimization stage and requires an iterative collect–label–retrain cycle, the text says this *also explains why throughput is a meaningful outcome*. It does not: throughput reflects the deployment execution rate and matches RECAP's reward design ($-1$ per nonterminal step plus a failure penalty), which rewards both reliability and speed.",
+      "anchors": [
+        { "quote": "It also explains why throughput is a meaningful outcome here.", "page": 3 }
+      ],
+      "suggestion": {
+        "replacement": "Throughput is a meaningful outcome here because RECAP's reward, −1 per nonterminal step plus a failure penalty, favors both reliable and fast completion."
+      }
+    },
+    {
+      "id": "F10",
+      "severity": "minor",
+      "category": "consistency",
+      "section": "Table I",
+      "title": "Table I omits robot attempts for MEM and resets for RL Token",
+      "body": "- **MEM** (*Data and interaction*) lists demonstrations, subtask annotations and corrections, but not the robot's own failed attempts, although Sections V-C and VI-B draw the parallel to RECAP exactly through them.\n- **RL Token** (*Feedback and human input*) omits scene resets, while the RECAP row lists resets and Sections IV-C and IV-D mention them for RL Token.\n\nRecording these consistently would align the table with the text.",
+      "anchors": [
+        { "quote": "Demonstrations with video history, subtask annotations and corrections", "page": 3 },
+        { "quote": "Human success labels, interventions, hand-over", "page": 3 }
+      ]
+    },
+    {
+      "id": "F11",
+      "severity": "suggestion",
+      "category": "evidence",
+      "section": "IV-A and IV-C",
+      "title": "Report VLA-RL's benchmark and gains, and RL Token's success rates",
+      "body": "Section III promises each paper's numbers against its own baseline. Section IV-A gives VLA-RL's architecture and reward, but neither its benchmark (the reader learns about LIBERO only in VI-C) nor its gain over supervised fine-tuning.\n\nRL Token is reported only through speed (*up to three times faster*, 228 → 66 steps), although IV-B warns against conflating speed with success and VI-C says RL Token reports success rates too. Add its success-rate outcome next to the speedup.",
+      "anchors": [
+        { "quote": "VLA-RL [5] also uses token actions, but trains OpenVLA-7B with PPO through LoRA and adds a learned process reward", "page": 2 },
+        { "quote": "the critical phase runs up to three times faster", "page": 4 }
+      ]
+    },
+    {
+      "id": "F12",
+      "severity": "suggestion",
+      "category": "accuracy",
+      "section": "IV-C and IV-D",
+      "title": "Generality can narrow already during task fine-tuning",
+      "body": "Both sections attribute the risk to the VLA's generality only to the downstream RL actor. But $\\pi_{0.6}$ is first fine-tuned on task-specific demonstrations and only then frozen, so general capabilities could narrow at two stages: during that fine-tuning and through the actor. Name both.",
+      "anchors": [
+        { "quote": "Retention of general capabilities therefore needs evaluation at the controller level.", "page": 4 },
+        { "quote": "Whether a small actor that is regularized toward a frozen VLA keeps the VLA's generality is untested.", "page": 4 }
+      ]
+    },
+    {
+      "id": "F13",
+      "severity": "suggestion",
+      "category": "structure",
+      "section": "V-A. Short-Term Memory",
+      "title": "Justify MemoryVLA's placement and name the component that reads its memory",
+      "body": "MemoryVLA is placed under short-term memory by citing MEM's characterization, right before the text notes that it uses 256 entries *for long real-world tasks*. State the actual duration of those tasks against the survey's own boundary (seconds to about a minute vs. many minutes).\n\nSection III also promises to compare *which part of the policy reads* the past. For MEM this is clear; for MemoryVLA the text only says it *combines* memories with the observation. Say which component of the Prismatic VLM plus diffusion expert reads the memory, and contrast its single level with MEM's two-level hierarchy.",
+      "anchors": [
+        { "quote": "MEM counts it among latent memories evaluated only on short-horizon tasks", "page": 4 },
+        { "quote": "16 entries by default, 256 for long real-world tasks", "page": 4 }
+      ]
+    },
+    {
+      "id": "F14",
+      "severity": "minor",
+      "category": "style",
+      "section": "V-A. Short-Term Memory",
+      "title": "MemoryVLA's memory operations are described twice",
+      "body": "The paragraph before already says that MemoryVLA retrieves relevant entries and merges similar ones when the bank is full. Consolidate the two paragraphs and keep the point that a fixed bank size does not imply a fixed time window.",
+      "anchors": [
+        { "quote": "MemoryVLA stores both visual details and more abstract information about the task. At each step, it retrieves useful memories and combines them with the current observation. When the memory bank is full, it merges similar entries to make room [7, Sec. 3]. This means that a fixed bank size does not imply a fixed time window: older information may remain in the merged entries.", "page": 4 }
+      ],
+      "suggestion": {
+        "replacement": "Because MemoryVLA merges entries instead of dropping them, a fixed bank size does not imply a fixed time window: older information may remain in the merged entries [7, Sec. 3]."
+      }
+    },
+    {
+      "id": "F15",
+      "severity": "suggestion",
+      "category": "comparison",
+      "section": "V-B and V-C",
+      "title": "Discuss the supervision cost of text summaries vs. latent memory",
+      "body": "The comparison weighs interpretability and failure modes (omission in text vs. merging in a latent bank), but not supervision: MEM's summaries need subtask annotations, success/failure labels and LLM-generated summary targets, while MemoryVLA's bank is learned end-to-end from standard demonstrations. Adding this trade-off would tie Section V to the survey's focus on human effort and annotation cost.",
+      "anchors": [
+        { "quote": "In our judgment, text has the advantage that people can read and correct it, but it keeps only what the model chose to write down.", "page": 5 }
+      ]
+    },
+    {
+      "id": "F16",
+      "severity": "suggestion",
+      "category": "evidence",
+      "section": "V-C. Results and Limits",
+      "title": "MemoryVLA results lack benchmarks, baselines and numbers",
+      "body": "For MEM the section reports within-paper gains, sample sizes and the scope of generalization. For MemoryVLA it names no benchmark, no baseline and no result, and describes the capacity ablation only by what it tested, not by what it found. Add MemoryVLA's evaluation suites, its gains over its own baselines and the outcome of the capacity ablation.",
+      "anchors": [
+        { "quote": "Its memory-capacity ablations test whether a larger bank improves the temporal tasks", "page": 5 }
+      ]
+    },
+    {
+      "id": "F17",
+      "severity": "major",
+      "category": "method",
+      "section": "VI-B. What Would Combining the Approaches Require?",
+      "title": "Logging the summary and subtask does not assign credit to the right level",
+      "body": "Storing the summary and the selected subtask with each transition is a necessary conditioning prerequisite, but it does not by itself isolate which level caused an error. If both levels are updated from one episode-level return or advantage, competent low-level actions during a redundant subtask still receive a negative advantage.\n\nThe update needs decoupled signals, e.g., a subtask-conditioned critic or subtask completion rewards for the low level and full-task returns for the high level (an SMDP or option-critic view). Because MEM's high-level policy both writes the summary and selects the subtask, credit assignment must also separate a summary omission from a wrong choice made on an accurate summary. Jointly updating both levels across offline rounds also makes each level's data non-stationary.",
+      "anchors": [
+        { "quote": "A reward-based update of such a hierarchical policy would have to blame the right level, e.g., by storing the summary and the selected subtask with each transition.", "page": 5 }
+      ],
+      "suggestion": {
+        "replacement": "A reward-based update of such a hierarchical policy would have to blame the right level. Storing the summary and the selected subtask with each transition is necessary but not sufficient: the low level would need a subtask-level signal, such as a subtask-conditioned critic, and the high level the full-task return."
+      }
+    },
+    {
+      "id": "F18",
+      "severity": "major",
+      "category": "accuracy",
+      "section": "VI-C. How Strong Is the Evidence?",
+      "title": "MemoryVLA also evaluates on LIBERO",
+      "body": "The next sentence compares metrics across RL and memory works, so this reads as covering all seven papers. MemoryVLA [7] also evaluates on LIBERO (besides SimplerEnv, MIKASA-Robo and real-robot tasks). The conclusion that cross-paper ranking is unsupported still holds, because MemoryVLA trains by imitation on another backbone, but the sentence should be qualified.",
+      "anchors": [
+        { "quote": "Only SimpleVLA-RL and VLA-RL share a benchmark, LIBERO, and they start from different base models.", "page": 5 }
+      ],
+      "suggestion": {
+        "replacement": "Of the RL papers, only SimpleVLA-RL and VLA-RL share a benchmark, LIBERO, and they start from different base models; MemoryVLA also reports LIBERO results, but trains by imitation on another backbone."
+      }
+    },
+    {
+      "id": "F19",
+      "severity": "suggestion",
+      "category": "related work",
+      "section": "VI-C. How Strong Is the Evidence?",
+      "title": "Acknowledge unified RL-VLA and memory benchmarks",
+      "body": "Limited cross-method comparability is partly an artifact of the seven-paper scope. Unified RL-VLA benchmarking frameworks and standardized memory-RL benchmarks exist:\n\n- *RLinf-VLA*, Wei et al., 2026\n- *Memory, Benchmark & Robots: A Benchmark for Solving Complex Tasks with Reinforcement Learning (MIKASA)*, Cherepanov et al., 2025",
+      "anchors": [
+        { "quote": "Numbers are therefore comparable only within one paper", "page": 5 }
+      ]
+    },
+    {
+      "id": "F20",
+      "severity": "suggestion",
+      "category": "method",
+      "section": "VI-C and VII",
+      "title": "Specify the controls of the proposed 2×2 comparison",
+      "body": "Fixing only the tasks and interaction budget may reintroduce the whole-procedure confounding that VI-C criticizes in RECAP:\n\n- **Supervision budget.** Imitation arms rely on corrective demonstrations, RL arms on rollouts with reward labels and interventions. Say how one budget counts demonstrations, interventions and labels.\n- **Flat memories.** Reporting subtask choice separately from execution works for MEM's explicit subtasks, but not for a flat latent memory like MemoryVLA without subtask-boundary annotations.\n- **Shared backbone and task suite.** Fix one base VLA for all four arms, and include both memory-dependent and execution-critical tasks.",
+      "anchors": [
+        { "quote": "A direct test of the combination would train policies with imitation or with reward, each with and without memory, on the same tasks and interaction budget", "page": 6 },
+        { "quote": "A fair test should give the methods the same interaction budget and measure subtask choice, execution, full-task success and human effort separately.", "page": 6 }
+      ]
+    }
+  ]
+}
