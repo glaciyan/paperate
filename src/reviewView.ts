@@ -8,7 +8,7 @@ import { rangeRects, onFontsChanged } from "./geometry.ts";
 import { SEVERITIES, SEVERITY_LABEL, suggestionOriginal, type Change, type Finding, type Review } from "./format.ts";
 import { markdown, inline } from "./markdown.ts";
 import { copyReport, showReport, suggestionHtml, type ReportContext } from "./report.ts";
-import { loadDismissed, saveDismissed } from "./store.ts";
+import { getPref, loadDismissed, saveDismissed, setPref } from "./store.ts";
 import type { LoadedPdf } from "./pdf.ts";
 
 export interface ReviewInput {
@@ -40,15 +40,15 @@ export class ReviewView {
   private input: ReviewInput;
   private resolved: Resolved[] = [];
   private dismissed: Set<string>;
-  private filter: Filter = "all";
+  private filter: Filter = getPref<Filter>("filter:review", "all");
   private showDismissed = false;
-  private summaryOpen = false;
+  private summaryOpen = getPref("review:summaryOpen", false);
   private selected: string | null = null;
   private unsubscribeFonts: () => void;
 
   constructor(host: HTMLElement, input: ReviewInput, opts: { onBack: () => void }) {
     this.input = input;
-    this.dismissed = loadDismissed(input.pdf.name);
+    this.dismissed = loadDismissed(this.scope());
     const pdfPane = h("section", { class: "pdf-pane", "aria-label": "Paper" });
     this.panel = h("aside", { class: "panel", "aria-label": "Review" });
     this.viewer = new PdfViewer(pdfPane);
@@ -74,7 +74,7 @@ export class ReviewView {
       if (id) this.card(id)?.classList.add("hover");
       this.viewer.setActive(id ?? this.selected);
     };
-    this.viewer.setPdf(input.pdf);
+    this.viewer.setPdf(input.pdf, false, `review:${input.pdf.name}`);
     this.resolve();
     this.render();
     this.unsubscribeFonts = onFontsChanged(() => this.updateHighlights());
@@ -84,7 +84,8 @@ export class ReviewView {
   update(input: Partial<ReviewInput>) {
     const pdfChanged = input.pdf && input.pdf !== this.input.pdf;
     this.input = { ...this.input, ...input };
-    if (pdfChanged) this.viewer.setPdf(this.input.pdf, true);
+    if (pdfChanged) this.viewer.setPdf(this.input.pdf, true, `review:${this.input.pdf.name}`);
+    this.dismissed = loadDismissed(this.scope());
     this.resolve();
     this.render();
   }
@@ -93,6 +94,11 @@ export class ReviewView {
     this.unsubscribeFonts();
     this.viewer.destroy();
     this.root.remove();
+  }
+
+  /** Dismissals belong to a review, so they survive opening it on another PDF version. */
+  private scope() {
+    return this.input.reviewName ?? this.input.pdf.name;
   }
 
   private reportContext(): ReportContext {
@@ -115,7 +121,7 @@ export class ReviewView {
     const key = this.dismissKey(id);
     if (on) this.dismissed.add(key);
     else this.dismissed.delete(key);
-    saveDismissed(this.input.pdf.name, this.dismissed);
+    saveDismissed(this.scope(), this.dismissed);
     if (on && this.selected === id) this.selected = null;
     this.render();
   }
@@ -232,6 +238,8 @@ export class ReviewView {
       if (!this.dismissed.has(SUMMARY_ID)) this.panel.append(this.summaryCard(review));
     }
 
+    // A remembered filter may not apply to this review (e.g. "Changes" without changes).
+    if (this.filter === "change" && !review.changes.length) this.filter = "all";
     const counts: Record<Filter, number> = { all: 0, major: 0, minor: 0, suggestion: 0, change: 0 };
     for (const r of this.resolved) {
       if (this.isDismissed(r.id)) continue;
@@ -243,6 +251,7 @@ export class ReviewView {
       "aria-label": "Show feedback of type",
       onchange: (ev: Event) => {
         this.filter = (ev.target as HTMLSelectElement).value as Filter;
+        setPref("filter:review", this.filter);
         this.render();
       },
     });
@@ -280,7 +289,7 @@ export class ReviewView {
             class: "link",
             onclick: () => {
               this.dismissed.clear();
-              saveDismissed(this.input.pdf.name, this.dismissed);
+              saveDismissed(this.scope(), this.dismissed);
               this.render();
             },
           }, "Restore all")),
@@ -312,10 +321,10 @@ export class ReviewView {
         "div",
         { class: "card-foot" },
         hasMore
-          ? h("button", { class: "pill", onclick: () => ((this.summaryOpen = !this.summaryOpen), this.render()) },
+          ? h("button", { class: "pill", onclick: () => ((this.summaryOpen = !this.summaryOpen), setPref("review:summaryOpen", this.summaryOpen), this.render()) },
               this.summaryOpen ? "Show less" : "Read more")
           : h("span"),
-        h("button", { class: "pill", onclick: () => ((this.dismissed.add(SUMMARY_ID), saveDismissed(this.input.pdf.name, this.dismissed)), this.render()) },
+        h("button", { class: "pill", onclick: () => ((this.dismissed.add(SUMMARY_ID), saveDismissed(this.scope(), this.dismissed)), this.render()) },
           icon("dismiss"), "Dismiss"),
       ),
     );

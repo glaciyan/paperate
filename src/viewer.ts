@@ -2,6 +2,7 @@
 
 import { pdfjs, type LoadedPdf } from "./pdf.ts";
 import { fontsMayHaveChanged, type NRect } from "./geometry.ts";
+import { getPref, recallPosition, rememberPosition, setPref } from "./store.ts";
 
 export interface Highlight {
   /** Id of the card this highlight belongs to. */
@@ -33,7 +34,9 @@ export class PdfViewer {
 
   private pdf: LoadedPdf | null = null;
   private slots: Slot[] = [];
-  private zoom = 1;
+  private zoom = getPref("zoom", 1);
+  private positionKey = "";
+  private scrollTimer = 0;
   private baseScale = 1;
   private highlights: Highlight[] = [];
   private active: string | null = null;
@@ -64,10 +67,18 @@ export class PdfViewer {
       this.resizeTimer = window.setTimeout(() => this.layout(true), 120);
     });
     this.resizeObserver.observe(this.el);
+    this.el.addEventListener("scroll", () => {
+      if (!this.positionKey) return;
+      clearTimeout(this.scrollTimer);
+      const key = this.positionKey;
+      this.scrollTimer = window.setTimeout(() => rememberPosition(key, this.getPosition()), 300);
+    }, { passive: true });
   }
 
-  setPdf(pdf: LoadedPdf, keepPosition = false) {
-    const pos = keepPosition ? this.getPosition() : null;
+  /** Shows `pdf`. With `positionKey`, returns to where that document was last scrolled to. */
+  setPdf(pdf: LoadedPdf, keepPosition = false, positionKey = "") {
+    const pos = keepPosition ? this.getPosition() : positionKey ? recallPosition(positionKey) : null;
+    this.positionKey = positionKey;
     for (const s of this.slots) {
       s.task?.cancel();
       this.observer.unobserve(s.div);
@@ -89,6 +100,7 @@ export class PdfViewer {
     const clamped = Math.min(4, Math.max(0.25, Math.round(z * 100) / 100));
     if (clamped === this.zoom) return;
     this.zoom = clamped;
+    setPref("zoom", clamped);
     this.layout(true);
   }
 

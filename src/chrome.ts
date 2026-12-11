@@ -14,7 +14,7 @@ export function header(opts: { title: string; subtitle?: string; onBack: () => v
 }
 
 export function zoomControl(viewer: PdfViewer): HTMLElement {
-  const label = h("span", { class: "zoom-value" }, "100%");
+  const label = h("span", { class: "zoom-value" }, `${Math.round(viewer.getZoom() * 100)}%`);
   const update = () => (label.textContent = `${Math.round(viewer.getZoom() * 100)}%`);
   const step = (dir: number) => {
     const levels = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];

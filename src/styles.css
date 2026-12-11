@@ -1012,6 +1012,193 @@ dialog.report::backdrop {
   max-width: 720px;
 }
 
+.start-switches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.start-switches .tabs {
+  margin-bottom: 0;
+}
+
+.segmented.small {
+  height: 36px;
+  border-radius: 18px;
+}
+
+.segmented.small button {
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.recent {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.recent-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.recent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recent li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.recent li .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+
+.recent li .muted {
+  flex: none;
+  font-size: 13px;
+}
+
+/* GitLab picker */
+
+.gl-form,
+.gl-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.field > span a,
+.gl-project a {
+  color: var(--blue);
+  font-weight: 400;
+}
+
+.field .muted {
+  margin: 0;
+  font-size: 14px;
+}
+
+input.text,
+select.wide {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 15px;
+}
+
+input.text:focus,
+select.wide:focus {
+  border-color: var(--blue);
+  outline: 1px solid var(--blue);
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.gl-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.gl-project {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f8fafd;
+  font-size: 14px;
+  color: var(--green);
+}
+
+.gl-project a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gl-status,
+.gl-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.gl-error {
+  color: var(--red);
+}
+
+.spinner.small {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
 /* -------------------------------------------------------------- overlays */
 
 .busy {

@@ -12,6 +12,7 @@ import { markdown, piecesHtml, inline } from "./markdown.ts";
 import { suggestionHtml } from "./report.ts";
 import type { Change, Review } from "./format.ts";
 import type { LoadedPdf } from "./pdf.ts";
+import { getPref, setPref } from "./store.ts";
 
 export interface DiffInput {
   oldPdf: LoadedPdf;
@@ -51,10 +52,10 @@ export class DiffView {
   private viewer: PdfViewer;
   private panel: HTMLElement;
   private input: DiffInput;
-  private side: Side = "new";
+  private side: Side = getPref<Side>("diff:side", "new");
   private hunks: HunkInfo[] = [];
   private logStatus: LogStatus[] = [];
-  private filter: Filter = "all";
+  private filter: Filter = getPref<Filter>("filter:diff", "all");
   private selected: string | null = null;
   private sideButtons: Record<Side, HTMLButtonElement>;
   private unsubscribeFonts: () => void;
@@ -90,7 +91,7 @@ export class DiffView {
       this.viewer.setActive(id ?? this.selected);
     };
     this.compute();
-    this.setSide("new", true);
+    this.setSide(this.side, true);
     this.unsubscribeFonts = onFontsChanged(() => {
       this.computeRects();
       this.updateHighlights();
@@ -116,9 +117,10 @@ export class DiffView {
     // Keep the selected change, or else the current page, in view across versions.
     const pos = first ? null : this.viewer.getPosition();
     this.side = side;
+    setPref("diff:side", side);
     this.sideButtons.old.classList.toggle("on", side === "old");
     this.sideButtons.new.classList.toggle("on", side === "new");
-    this.viewer.setPdf(side === "old" ? this.input.oldPdf : this.input.newPdf);
+    this.viewer.setPdf(side === "old" ? this.input.oldPdf : this.input.newPdf, false, this.positionKey());
     if (pos) this.viewer.setPosition(pos);
     this.render();
     if (this.selected) this.viewer.scrollToTarget(this.selected, false);
@@ -179,9 +181,15 @@ export class DiffView {
     }
   }
 
+  /** Scroll position is remembered per pair of documents. */
+  private positionKey() {
+    return `diff:${this.input.oldName}|${this.input.newName}`;
+  }
+
   private visible(info: HunkInfo) {
-    if (this.filter === "explained") return info.changes.length > 0;
-    if (this.filter === "unexplained") return info.changes.length === 0;
+    const filter = this.input.log ? this.filter : "all";
+    if (filter === "explained") return info.changes.length > 0;
+    if (filter === "unexplained") return info.changes.length === 0;
     return true;
   }
 
@@ -264,6 +272,7 @@ export class DiffView {
       "aria-label": "Show changes",
       onchange: (ev: Event) => {
         this.filter = (ev.target as HTMLSelectElement).value as Filter;
+        setPref("filter:diff", this.filter);
         this.render();
       },
     });
@@ -275,7 +284,7 @@ export class DiffView {
     const list = h("div", { class: "cards" });
     // Logged changes that match no difference come first: they need attention.
     for (const st of notFound) {
-      if (this.filter === "explained") break;
+      if (this.input.log && this.filter === "explained") break;
       list.append(
         h("article", { class: "card item notfound" },
           h("div", { class: "card-head" }, h("span", { class: "badge warn" }, "Not found"), h("h3", { html: inline(st.change.title) })),

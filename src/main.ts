@@ -5,7 +5,8 @@ import { loadPdf, type LoadedPdf } from "./pdf.ts";
 import { parseReview, FormatError, type Review } from "./format.ts";
 import { ReviewView } from "./reviewView.ts";
 import { DiffView } from "./diffView.ts";
-import { loadSession, saveSession, type StoredFile, type StoredSession } from "./store.ts";
+import { getPref, loadSessions, saveSession, setPref, type StoredFile, type StoredSession } from "./store.ts";
+import { gitlabPicker } from "./gitlabPicker.ts";
 
 const app = document.getElementById("app")!;
 let current: ReviewView | DiffView | null = null;
@@ -148,7 +149,8 @@ async function showStart() {
   current?.destroy();
   current = null;
   document.title = "Paperate";
-  let mode: "review" | "diff" = "review";
+  let mode = getPref<"review" | "diff">("start:mode", "review");
+  let source = getPref<"files" | "gitlab">("start:source", "files");
   const picked: Partial<Record<Role, Picked>> = {};
 
   const slots: Record<Role, { label: string; hint: string; accept: string; mode: "review" | "diff"; optional?: boolean }> = {
@@ -161,9 +163,22 @@ async function showStart() {
 
   const slotsEl = h("div", { class: "slots" });
   const openBtn = h("button", { class: "btn primary", onclick: () => go() }, "Open");
+  const filesPane = h("div", null, slotsEl,
+    h("div", { class: "start-actions" }, h("span", { class: "muted" }, "Drop files anywhere on this page."), openBtn));
+  const gitlab = gitlabPicker({
+    mode: () => mode,
+    onOpen: (m, files) => withBusy(m === "review" ? "Reading the paper…" : "Comparing…", () =>
+      m === "review" ? openReview(files, true) : openDiff(files, true)).then(() => {}),
+  });
+  const body = h("div", { class: "start-body" });
+
   const tabs = {
     review: h("button", { role: "tab", onclick: () => setMode("review") }, icon("feedback"), "Review a paper"),
     diff: h("button", { role: "tab", onclick: () => setMode("diff") }, icon("compare"), "Compare versions"),
+  };
+  const sources = {
+    files: h("button", { onclick: () => setSource("files"), title: "Choose or drop files from this computer" }, "Files"),
+    gitlab: h("button", { onclick: () => setSource("gitlab"), title: "Pick versions from a GitLab project's history" }, "GitLab"),
   };
 
   async function pick(role: Role, file: File) {
@@ -173,9 +188,19 @@ async function showStart() {
 
   function setMode(m: typeof mode) {
     mode = m;
+    setPref("start:mode", m);
     tabs.review.classList.toggle("on", m === "review");
     tabs.diff.classList.toggle("on", m === "diff");
     renderSlots();
+    gitlab.render();
+  }
+
+  function setSource(s: typeof source) {
+    source = s;
+    setPref("start:source", s);
+    sources.files.classList.toggle("on", s === "files");
+    sources.gitlab.classList.toggle("on", s === "gitlab");
+    body.replaceChildren(s === "files" ? filesPane : gitlab.el);
   }
 
   function ready() {
@@ -223,12 +248,14 @@ async function showStart() {
     );
   }
 
-  // Dropping several files anywhere sorts them into the slots.
+  // Dropping files anywhere sorts them into the slots.
   const onDrop = async (ev: DragEvent) => {
     ev.preventDefault();
     const files = [...(ev.dataTransfer?.files ?? [])];
     const pdfs = files.filter((f) => /\.pdf$/i.test(f.name));
     const jsons = files.filter((f) => /\.json$/i.test(f.name));
+    if (!pdfs.length && !jsons.length) return;
+    setSource("files");
     if (pdfs.length >= 2) {
       setMode("diff");
       // Older file first, if the browser knows the dates.
@@ -243,14 +270,24 @@ async function showStart() {
     if (mode === "review" && picked.pdf && picked.review) void go();
   };
 
-  const last = await loadSession();
-  const lastEl = last
-    ? h("p", { class: "last" }, icon("history", 18), " Last: ",
-        h("strong", null, last.files.map((f) => f.name).join(", ")), ` (${ago(last.savedAt)}) `,
-        h("button", { class: "link", onclick: () => withBusy("Opening…", () => {
-          const files = Object.fromEntries(last.files.map((f) => [f.role, { name: f.name, bytes: f.bytes }]));
-          return last.mode === "diff" ? openDiff(files, false) : openReview(files, false);
-        }) }, "Reopen"))
+  const recent = await loadSessions();
+  const reopen = (s: StoredSession) => withBusy("Opening…", () => {
+    const files = Object.fromEntries(s.files.map((f) => [f.role, { name: f.name, bytes: f.bytes }]));
+    return s.mode === "diff" ? openDiff(files, true) : openReview(files, true);
+  });
+  const describe = (s: StoredSession) => {
+    const name = (r: Role) => s.files.find((f) => f.role === r)?.name;
+    return s.mode === "diff"
+      ? [`${name("oldPdf")} → ${name("newPdf")}`, name("log")].filter(Boolean).join(" + ")
+      : [name("pdf"), name("review")].filter(Boolean).join(" + ");
+  };
+  const recentEl = recent.length
+    ? h("div", { class: "recent" },
+        h("p", { class: "recent-title" }, icon("history", 18), " Recent"),
+        h("ul", null, recent.map((s) =>
+          h("li", null,
+            h("button", { class: "link", onclick: () => reopen(s) }, icon(s.mode === "diff" ? "compare" : "feedback", 16), describe(s)),
+            h("span", { class: "muted" }, ago(s.savedAt))))))
     : null;
 
   const screen = h(
@@ -259,16 +296,18 @@ async function showStart() {
     h("div", { class: "start-card" },
       h("h1", null, "Paperate"),
       h("p", { class: "lead" }, "Read a paper next to an agent's review, or see what an agent's rewrite changed."),
-      h("div", { class: "tabs", role: "tablist" }, tabs.review, tabs.diff),
-      slotsEl,
-      h("div", { class: "start-actions" }, h("span", { class: "muted" }, "Drop files anywhere on this page."), openBtn),
-      lastEl,
+      h("div", { class: "start-switches" },
+        h("div", { class: "tabs", role: "tablist" }, tabs.review, tabs.diff),
+        h("div", { class: "segmented small", role: "group", "aria-label": "Source" }, sources.files, sources.gitlab)),
+      body,
+      recentEl,
     ),
     h("p", { class: "foot muted" }, "Reviews and rewrite logs use the Paperate review format (REVIEW_FORMAT.md). ",
       "Check a review with ", h("code", null, "paperate check review.json paper.pdf"), "."),
   );
   app.replaceChildren(screen);
-  setMode("review");
+  setMode(mode);
+  setSource(source);
 }
 
 // ------------------------------------------------------------------ start

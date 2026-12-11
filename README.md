@@ -13,6 +13,12 @@ Read a paper next to an agent's review, and see what an agent's rewrite changed.
   reverse). With a log, each change shows why it was made, and changes the agent did not
   report are flagged.
 
+Files come from your computer (choose or drop them) or **from GitLab**: connect a project
+once with a personal access token (`read_api` scope), then pick the branch, the PDF and its
+versions from dropdowns that list every commit that changed it. Every dropdown also offers a
+local file, e.g. to compare the last commit with a PDF you just built. Requests go from your
+browser straight to GitLab; the token is sent nowhere else.
+
 Reviews and rewrite logs use one JSON format, described for agents in
 [REVIEW_FORMAT.md](REVIEW_FORMAT.md).
 
@@ -60,8 +66,18 @@ node ../paperate/bin/paperate.ts diff 72b606a:main.pdf 9aa4997:main.pdf ../paper
 - `src/diff.ts` diffs two PDFs word by word (Myers, via `diff`).
 - `src/reviewView.ts` and `src/diffView.ts` are the two screens; `bin/paperate.ts` is the CLI.
 
-Files you open stay in the browser (the last session is kept in IndexedDB for "Reopen");
-dismissals are stored in localStorage per PDF name.
+## Stored in your browser
+
+Nothing is uploaded anywhere. The browser keeps, until you clear the site's data:
+
+- the last six sessions with their files (Recent on the start screen), in IndexedDB;
+- PDF versions downloaded from GitLab, cached by commit (the 40 most recently used);
+- the GitLab project, the token (unless you untick "Remember the token on this device";
+  "Forget token" removes it), and per project the branch, PDF, versions and review files
+  last chosen; a newest-version choice follows new commits;
+- the start screen's mode and source, zoom, panel width, filters, the Before/After side,
+  "Read more", and the scroll position per document;
+- dismissed findings, per review file.
 
 ## Deploy
 
