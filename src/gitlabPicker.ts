@@ -213,9 +213,10 @@ export function gitlabPicker(opts: { mode: () => Mode; onOpen: (mode: Mode, file
     token.value = saved.token;
     const remember = h("input", { type: "checkbox", checked: saved.remember });
     const link = h("a", { target: "_blank", rel: "noopener noreferrer" }, "Create a token");
+    const linkWrap = h("span", null, " · ", link);
     const updateLink = () => {
       const p = parseProjectUrl(url.value);
-      link.toggleAttribute("hidden", !p);
+      linkWrap.toggleAttribute("hidden", !p);
       if (p) link.setAttribute("href", tokenPageUrl(p.base));
     };
     url.addEventListener("input", updateLink);
@@ -228,7 +229,7 @@ export function gitlabPicker(opts: { mode: () => Mode; onOpen: (mode: Mode, file
       "form",
       { class: "gl-form", onsubmit: submit },
       h("label", { class: "field" }, h("span", null, "Project"), url),
-      h("label", { class: "field" }, h("span", null, "Access token · ", link), token),
+      h("label", { class: "field" }, h("span", null, "Access token", linkWrap), token),
       h("label", { class: "check" }, remember, " Remember the token on this device"),
       h("p", { class: "hint" },
         "A personal access token with the ", h("code", null, "read_api"), " scope and an expiry date. ",
