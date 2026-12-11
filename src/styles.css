@@ -1,4 +1,6 @@
+/* Colours. Light theme here; dark theme and dark PDF pages below. */
 :root {
+  color-scheme: light;
   --font: "Google Sans Text", "Google Sans", Roboto, "Segoe UI", "Noto Sans", system-ui, sans-serif;
   --text: #1f1f1f;
   --text-2: #444746;
@@ -7,33 +9,127 @@
   --line-2: #c4c7c5;
   --blue: #0b57d0;
   --blue-bg: #e8f0fe;
+  --blue-hover: #0842a0;
+  --on-blue: #ffffff;
+  --on-blue-bg: #041e49;
   --bg: #ffffff;
+  --surface-2: #f8fafd;
+  --start-bg: #f0f4f9;
+  --hover: #f1f3f4;
   --pane: #323639;
+  --page-bg: #ffffff;
+  --page-number: #bbbbbb;
+  --shadow: rgb(60 64 67 / 0.18);
+  --backdrop: rgb(32 33 36 / 0.55);
+  --busy-bg: rgb(255 255 255 / 0.75);
+  --toast-bg: #303134;
+  --toast-text: #ffffff;
+  --flash-bg: #fff8d6;
+  --notice-bg: #fef7e0;
+  --notice-text: #5c3c00;
+  --notfound-bg: #fffafa;
+  --notfound-line: #f5c2bd;
+  --slot-filled-line: #a8c7fa;
+  --code-bg: #f1f3f4;
 
   --major: #8a4b00;
   --major-bg: #fdefd3;
-  --major-hl: rgb(255 168 92 / 0.42);
-  --major-hl-on: rgb(255 140 40 / 0.62);
   --minor: #0b57d0;
   --minor-bg: #e3ecfd;
-  --minor-hl: rgb(100 140 255 / 0.34);
-  --minor-hl-on: rgb(60 110 255 / 0.55);
   --suggestion: #8430ce;
   --suggestion-bg: #f3e8fd;
-  --suggestion-hl: rgb(190 110 240 / 0.34);
-  --suggestion-hl-on: rgb(170 70 230 / 0.55);
   --green: #137333;
   --green-bg: #e6f4ea;
-  --green-hl: rgb(52 200 100 / 0.36);
-  --green-hl-on: rgb(30 170 70 / 0.6);
   --red: #b3261e;
   --red-bg: #fce8e6;
+  --changed: #8d5c00;
+  --changed-bg: #fef7e0;
+  --unlogged-line: #f9ab00;
+
+  /* Highlights, multiplied onto white pages. */
+  --hl-blend: multiply;
+  --major-hl: rgb(255 168 92 / 0.42);
+  --major-hl-on: rgb(255 140 40 / 0.62);
+  --minor-hl: rgb(100 140 255 / 0.34);
+  --minor-hl-on: rgb(60 110 255 / 0.55);
+  --suggestion-hl: rgb(190 110 240 / 0.34);
+  --suggestion-hl-on: rgb(170 70 230 / 0.55);
+  --green-hl: rgb(52 200 100 / 0.36);
+  --green-hl-on: rgb(30 170 70 / 0.6);
   --red-hl: rgb(240 80 70 / 0.34);
   --red-hl-on: rgb(230 40 30 / 0.58);
   --amber-hl: rgb(250 200 40 / 0.45);
   --amber-hl-on: rgb(245 180 0 / 0.65);
 
   --panel-width: clamp(360px, 42vw, 760px);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --text: #e3e3e3;
+  --text-2: #c4c7c5;
+  --muted: #9aa0a6;
+  --line: #3c4043;
+  --line-2: #5f6368;
+  --blue: #a8c7fa;
+  --blue-bg: #213454;
+  --blue-hover: #d3e3fd;
+  --on-blue: #062e6f;
+  --on-blue-bg: #d3e3fd;
+  --bg: #1b1c1d;
+  --surface-2: #232527;
+  --start-bg: #131314;
+  --hover: #2d2f31;
+  --pane: #0e0f10;
+  --page-number: #5f6368;
+  --shadow: rgb(0 0 0 / 0.5);
+  --backdrop: rgb(0 0 0 / 0.6);
+  --busy-bg: rgb(19 19 20 / 0.75);
+  --toast-bg: #e3e3e3;
+  --toast-text: #1f1f1f;
+  --flash-bg: #3d3412;
+  --notice-bg: #3a3000;
+  --notice-text: #fdd663;
+  --notfound-bg: #2c1b1a;
+  --notfound-line: #8c3a34;
+  --slot-filled-line: #4a6fa5;
+  --code-bg: #2d2f31;
+
+  --major: #ffb870;
+  --major-bg: #4a3000;
+  --minor: #a8c7fa;
+  --minor-bg: #1f3760;
+  --suggestion: #d7aefb;
+  --suggestion-bg: #3f1e5a;
+  --green: #6dd58c;
+  --green-bg: #0f3d1f;
+  --red: #f2b8b5;
+  --red-bg: #5c1a16;
+  --changed: #fdd663;
+  --changed-bg: #4a3c00;
+}
+
+/* Dark PDF pages: the rendered page is inverted (white paper becomes near-black, black
+   text near-white, hue kept), and highlights are screened on so text stays light. */
+:root[data-pages="dark"] {
+  --page-bg: #1f1f1f;
+  --hl-blend: screen;
+  --major-hl: rgb(200 110 20 / 0.55);
+  --major-hl-on: rgb(240 140 30 / 0.75);
+  --minor-hl: rgb(40 90 220 / 0.55);
+  --minor-hl-on: rgb(70 120 255 / 0.75);
+  --suggestion-hl: rgb(140 60 200 / 0.55);
+  --suggestion-hl-on: rgb(170 80 240 / 0.75);
+  --green-hl: rgb(30 150 70 / 0.55);
+  --green-hl-on: rgb(40 190 90 / 0.75);
+  --red-hl: rgb(200 50 40 / 0.55);
+  --red-hl-on: rgb(240 70 60 / 0.75);
+  --amber-hl: rgb(180 140 0 / 0.55);
+  --amber-hl-on: rgb(220 170 0 / 0.75);
+}
+
+:root[data-pages="dark"] .pdf-page canvas {
+  filter: invert(0.88) hue-rotate(180deg);
 }
 
 * {
@@ -74,7 +170,7 @@ button:disabled {
 code {
   font-family: "Roboto Mono", ui-monospace, monospace;
   font-size: 0.9em;
-  background: #f1f3f4;
+  background: var(--code-bg);
   border-radius: 4px;
   padding: 0.05em 0.3em;
 }
@@ -181,7 +277,7 @@ code {
 }
 
 .icon-btn:hover {
-  background: #f1f3f4;
+  background: var(--hover);
 }
 
 .back {
@@ -209,12 +305,14 @@ code {
 
 .btn.primary {
   background: var(--blue);
-  color: white;
+  border-color: var(--blue);
+  color: var(--on-blue);
   padding: 0 28px;
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: #0842a0;
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
 }
 
 .zoom {
@@ -262,7 +360,7 @@ code {
 
 .segmented button.on {
   background: var(--blue-bg);
-  color: #041e49;
+  color: var(--on-blue-bg);
   font-weight: 500;
 }
 
@@ -280,7 +378,7 @@ code {
 }
 
 .pill:hover {
-  background: #f1f3f4;
+  background: var(--hover);
 }
 
 .link {
@@ -322,7 +420,7 @@ code {
 .pdf-page {
   position: relative;
   margin: 0 auto 20px;
-  background: white;
+  background: var(--page-bg);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   isolation: isolate;
   --scale-round-x: 1px;
@@ -335,7 +433,7 @@ code {
   inset: 0;
   display: grid;
   place-items: center;
-  color: #bbb;
+  color: var(--page-number);
   font-size: 32px;
 }
 
@@ -350,7 +448,7 @@ code {
   position: absolute;
   inset: 0;
   z-index: 1;
-  mix-blend-mode: multiply;
+  mix-blend-mode: var(--hl-blend);
   pointer-events: none;
 }
 
@@ -495,7 +593,7 @@ code {
 .card.item:hover,
 .card.item.hover {
   border-color: var(--line-2);
-  box-shadow: 0 1px 4px rgb(60 64 67 / 0.18);
+  box-shadow: 0 1px 4px var(--shadow);
 }
 
 .card.item.selected {
@@ -508,7 +606,7 @@ code {
 }
 
 @keyframes card-flash {
-  0%, 40% { background: #fff8d6; }
+  0%, 40% { background: var(--flash-bg); }
   100% { background: var(--bg); }
 }
 
@@ -553,7 +651,7 @@ code {
 .badge.change,
 .badge.added { background: var(--green-bg); color: var(--green); }
 .badge.removed { background: var(--red-bg); color: var(--red); }
-.badge.changed { background: #fef7e0; color: #8d5c00; }
+.badge.changed { background: var(--changed-bg); color: var(--changed); }
 .badge.warn { background: var(--red-bg); color: var(--red); }
 
 .md p,
@@ -597,7 +695,7 @@ blockquote {
   color: var(--red);
   background: var(--red-bg);
   text-decoration: line-through;
-  text-decoration-color: rgb(179 38 30 / 0.6);
+  text-decoration-color: color-mix(in srgb, var(--red) 60%, transparent);
   border-radius: 3px;
   padding: 0 2px;
 }
@@ -716,12 +814,12 @@ blockquote {
 }
 
 .card.hunk.unlogged {
-  border-left: 4px solid #f9ab00;
+  border-left: 4px solid var(--unlogged-line);
 }
 
 .card.notfound {
-  border-color: #f5c2bd;
-  background: #fffafa;
+  border-color: var(--notfound-line);
+  background: var(--notfound-bg);
   cursor: default;
 }
 
@@ -743,8 +841,8 @@ blockquote {
   margin-bottom: 16px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #fef7e0;
-  color: #5c3c00;
+  background: var(--notice-bg);
+  color: var(--notice-text);
   font-size: 14px;
 }
 
@@ -777,6 +875,8 @@ dialog.report {
   padding: 0;
   border: 0;
   border-radius: 16px;
+  background: var(--bg);
+  color: var(--text);
   box-shadow: 0 8px 40px rgb(0 0 0 / 0.3);
 }
 
@@ -786,7 +886,7 @@ dialog.report[open] {
 }
 
 dialog.report::backdrop {
-  background: rgb(32 33 36 / 0.55);
+  background: var(--backdrop);
 }
 
 .report-bar {
@@ -892,7 +992,7 @@ dialog.report::backdrop {
   justify-content: center;
   gap: 24px;
   padding: 32px;
-  background: #f0f4f9;
+  background: var(--start-bg);
 }
 
 .start-card {
@@ -900,7 +1000,7 @@ dialog.report::backdrop {
   background: var(--bg);
   border-radius: 24px;
   padding: 40px 48px 36px;
-  box-shadow: 0 1px 3px rgb(60 64 67 / 0.15);
+  box-shadow: 0 1px 3px var(--shadow);
 }
 
 .start-card h1 {
@@ -937,7 +1037,7 @@ dialog.report::backdrop {
 .tabs button.on {
   background: var(--blue-bg);
   border-color: var(--blue-bg);
-  color: #041e49;
+  color: var(--on-blue-bg);
   font-weight: 500;
 }
 
@@ -963,14 +1063,14 @@ dialog.report::backdrop {
 
 .slot:hover,
 .slot.drag {
-  background: #f8fafd;
+  background: var(--surface-2);
   border-color: var(--blue);
 }
 
 .slot.filled {
   border-style: solid;
-  border-color: #a8c7fa;
-  background: #f8fafd;
+  border-color: var(--slot-filled-line);
+  background: var(--surface-2);
   color: var(--blue);
 }
 
@@ -1166,7 +1266,7 @@ select.wide:focus {
   margin: 0;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #f8fafd;
+  background: var(--surface-2);
   font-size: 14px;
   color: var(--green);
 }
@@ -1199,6 +1299,56 @@ select.wide:focus {
   border-width: 2px;
 }
 
+/* ------------------------------------------------------------------ theme */
+
+.start-theme {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 250px;
+  padding: 8px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 4px 20px var(--shadow);
+  font-size: 14px;
+}
+
+.menu-group {
+  padding: 6px 0;
+}
+
+.menu-group + .menu-group {
+  border-top: 1px solid var(--line);
+}
+
+.menu-title {
+  margin: 0;
+  padding: 6px 0 4px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.menu label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.menu input {
+  margin: 0;
+  accent-color: var(--blue);
+}
+
 /* -------------------------------------------------------------- overlays */
 
 .busy {
@@ -1208,7 +1358,8 @@ select.wide:focus {
   gap: 14px;
   align-items: center;
   justify-content: center;
-  background: rgb(255 255 255 / 0.75);
+  background: var(--busy-bg);
+  color: var(--text);
   font-size: 17px;
   z-index: 50;
 }
@@ -1233,8 +1384,8 @@ select.wide:focus {
   transform: translate(-50%, 20px);
   padding: 12px 20px;
   border-radius: 6px;
-  background: #303134;
-  color: white;
+  background: var(--toast-bg);
+  color: var(--toast-text);
   font-size: 15px;
   opacity: 0;
   pointer-events: none;

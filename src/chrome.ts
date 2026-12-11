@@ -2,6 +2,7 @@
 
 import { h, icon } from "./dom.ts";
 import type { PdfViewer } from "./viewer.ts";
+import { themeMenu } from "./theme.ts";
 
 export function header(opts: { title: string; subtitle?: string; onBack: () => void; right: Node[] }): HTMLElement {
   return h(
@@ -9,7 +10,7 @@ export function header(opts: { title: string; subtitle?: string; onBack: () => v
     { class: "topbar" },
     h("button", { class: "icon-btn back", title: "Close and open other files", "aria-label": "Back", onclick: opts.onBack }, icon("back", 24)),
     h("div", { class: "doc-title" }, h("span", { class: "name" }, opts.title), opts.subtitle ? h("span", { class: "sub" }, opts.subtitle) : null),
-    h("div", { class: "actions" }, ...opts.right),
+    h("div", { class: "actions" }, ...opts.right, themeMenu()),
   );
 }
 

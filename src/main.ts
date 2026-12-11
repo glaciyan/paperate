@@ -7,6 +7,7 @@ import { ReviewView } from "./reviewView.ts";
 import { DiffView } from "./diffView.ts";
 import { getPref, loadSessions, saveSession, setPref, type StoredFile, type StoredSession } from "./store.ts";
 import { gitlabPicker } from "./gitlabPicker.ts";
+import { themeMenu } from "./theme.ts";
 
 const app = document.getElementById("app")!;
 let current: ReviewView | DiffView | null = null;
@@ -293,6 +294,7 @@ async function showStart() {
   const screen = h(
     "div",
     { class: "start", ondragover: (ev: DragEvent) => ev.preventDefault(), ondrop: onDrop },
+    h("div", { class: "start-theme" }, themeMenu()),
     h("div", { class: "start-card" },
       h("h1", null, "Paperate"),
       h("p", { class: "lead" }, "Read a paper next to an agent's review, or see what an agent's rewrite changed."),

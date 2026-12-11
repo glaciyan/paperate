@@ -75,6 +75,8 @@ Nothing is uploaded anywhere. The browser keeps, until you clear the site's data
 - the GitLab project, the token (unless you untick "Remember the token on this device";
   "Forget token" removes it), and per project the branch, PDF, versions and review files
   last chosen; a newest-version choice follows new commits;
+- the theme (system, light or dark; PDF pages dark or white in dark mode, from the
+  half-circle button at the top right);
 - the start screen's mode and source, zoom, panel width, filters, the Before/After side,
   "Read more", and the scroll position per document;
 - dismissed findings, per review file.
